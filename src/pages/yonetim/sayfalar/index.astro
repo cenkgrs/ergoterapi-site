@@ -1,0 +1,22 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { getPages } from '../../../lib/content';
+import { pagePath } from '../../../lib/site';
+const pages = [...getPages()].sort((a, b) => (a.kind === b.kind ? a.slug.localeCompare(b.slug) : a.kind === 'page' ? -1 : 1));
+---
+<Admin title="Sayfalar" active="sayfalar">
+  <div class="topbar"><div><h1>Sayfalar</h1><p>Başlık, metin ve görselleri düzenlemek için bir sayfa seçin.</p></div><a class="btn amber" href="/yonetim/sayfalar/yeni">+ Yeni sayfa</a></div>
+  <table class="list">
+    <thead><tr><th>Sayfa</th><th class="hide-sm">Adres</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+      {pages.map((p) => (
+        <tr>
+          <td><a href={`/yonetim/sayfalar/${p.id}`}><b>{p.title}</b></a>{p.kind === 'service' && <span class="pill" style="margin-left:6px">Hizmet</span>}{p.nav.show && <span class="muted"> · menüde</span>}</td>
+          <td class="hide-sm url">{pagePath(p.slug)}</td>
+          <td><span class:list={['pill', p.status === 'draft' && 'draft']}>{p.status === 'draft' ? 'Taslak' : 'Yayında'}</span></td>
+          <td class="actions"><a class="btn sm ghost" href={pagePath(p.slug)} target="_blank" rel="noopener">Gör</a> <a class="btn sm" href={`/yonetim/sayfalar/${p.id}`}>Düzenle</a></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</Admin>

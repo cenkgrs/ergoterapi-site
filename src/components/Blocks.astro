@@ -1,0 +1,40 @@
+---
+import Hero from './blocks/Hero.astro';
+import PageHeader from './blocks/PageHeader.astro';
+import Text from './blocks/Text.astro';
+import ImageText from './blocks/ImageText.astro';
+import Features from './blocks/Features.astro';
+import Services from './blocks/Services.astro';
+import Steps from './blocks/Steps.astro';
+import Faq from './blocks/Faq.astro';
+import Profile from './blocks/Profile.astro';
+import Gallery from './blocks/Gallery.astro';
+import Quote from './blocks/Quote.astro';
+import Posts from './blocks/Posts.astro';
+import CtaBlock from './blocks/CtaBlock.astro';
+import Contact from './blocks/Contact.astro';
+import type { Crumb } from '../lib/site';
+import type { BlockBase } from '../lib/types';
+interface Props { blocks: BlockBase[]; crumbs: Crumb[]; slug: string }
+const { blocks, crumbs, slug } = Astro.props;
+---
+{blocks.map((block, i) => {
+  const first = i === 0;
+  switch (block.type) {
+    case 'hero': return <Hero block={block} first={first} />;
+    case 'pageHeader': return <PageHeader block={block} first={first} crumbs={crumbs} />;
+    case 'text': return <Text block={block} />;
+    case 'imageText': return <ImageText block={block} />;
+    case 'features': return <Features block={block} />;
+    case 'services': return <Services block={block} currentSlug={slug} />;
+    case 'steps': return <Steps block={block} />;
+    case 'faq': return <Faq block={block} />;
+    case 'profile': return <Profile block={block} priority={i === 1} />;
+    case 'gallery': return <Gallery block={block} />;
+    case 'quote': return <Quote block={block} />;
+    case 'posts': return <Posts block={block} />;
+    case 'cta': return <CtaBlock block={block} />;
+    case 'contact': return <Contact block={block} />;
+    default: return null;
+  }
+})}

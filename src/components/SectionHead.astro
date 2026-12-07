@@ -1,0 +1,12 @@
+---
+import { renderMd } from '../lib/markdown';
+interface Props { eyebrow?: unknown; title?: unknown; intro?: unknown; center?: boolean; id?: string }
+const { eyebrow, title, intro, center = false, id } = Astro.props;
+---
+{(eyebrow || title || intro) && (
+  <div class:list={['section-head', { center }]}>
+    {eyebrow && <p class="eyebrow">{String(eyebrow)}</p>}
+    {title && <h2 id={id}>{String(title)}</h2>}
+    {intro && <div class="lead prose" set:html={renderMd(intro)} />}
+  </div>
+)}

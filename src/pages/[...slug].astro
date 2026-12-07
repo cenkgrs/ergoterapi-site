@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import Blocks from '../components/Blocks.astro';
+import Crumbs from '../components/Crumbs.astro';
+import ContentInfo from '../components/ContentInfo.astro';
+import { getPageBySlug, getSettings } from '../lib/content';
+import { pageGraph, pageMeta } from '../lib/seo';
+import { crumbsForPage } from '../lib/site';
+import { isAuthed } from '../lib/auth';
+import type { ImageRef } from '../lib/types';
+
+const slug = (Astro.params.slug || '').replace(/\/+$/, '');
+const admin = isAuthed(Astro.cookies);
+const page = getPageBySlug(slug, admin);
+if (!page) return Astro.rewrite('/404');
+
+const s = getSettings();
+const meta = pageMeta(page, s);
+const crumbs = crumbsForPage(page);
+const graph = pageGraph(page, s, meta, crumbs);
+const head = page.blocks[0];
+const hasHeader = head && (head.type === 'hero' || head.type === 'pageHeader');
+const lcpImage = hasHeader ? (head.image as ImageRef) : undefined;
+// Bilgi kutusu, sayfa sonundaki CTA bloğunun hemen önüne yerleşir.
+const last = page.blocks.at(-1);
+const splitCta = page.showInfo && last?.type === 'cta';
+const mainBlocks = splitCta ? page.blocks.slice(0, -1) : page.blocks;
+const lcpSizes = head?.type === 'hero' ? '(max-width: 860px) 92vw, 540px' : '(max-width: 800px) 92vw, 440px';
+---
+<Base meta={meta} graph={graph} draft={page.status === 'draft'} lcpImage={lcpImage} lcpSizes={lcpSizes}>
+  {!hasHeader && (
+    <section class="page-header"><div class="wrap"><Crumbs items={crumbs} /><h1>{page.title}</h1></div></section>
+  )}
+  <Blocks blocks={mainBlocks} crumbs={crumbs} slug={page.slug} />
+  {page.showInfo && (
+    <section class="section section--info"><div class="wrap narrow"><ContentInfo updatedAt={page.updatedAt} review={page.review} sources={page.sources} /></div></section>
+  )}
+  {splitCta && last && <Blocks blocks={[last]} crumbs={crumbs} slug={page.slug} />}
+</Base>

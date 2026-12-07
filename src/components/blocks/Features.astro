@@ -1,0 +1,27 @@
+---
+import Icon from '../Icon.astro';
+import SectionHead from '../SectionHead.astro';
+import type { BlockBase } from '../../lib/types';
+interface Props { block: BlockBase }
+const { block: b } = Astro.props;
+type Item = { icon?: string; title?: string; text?: string; href?: string };
+const items = ((b.items as Item[]) || []).filter((i) => i.title);
+const checklist = items.every((i) => i.icon === 'check' && !i.text);
+---
+<section class:list={['section', `tone-${b.tone || 'default'}`]}>
+  <div class="wrap">
+    <SectionHead eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <ul class:list={['cards', checklist && 'cards--check']}>
+      {items.map((i) => (
+        <li class="card">
+          {i.icon && <span class="ico"><Icon name={i.icon} /></span>}
+          <div>
+            <h3>{i.href ? <a class="stretched" href={i.href}>{i.title}</a> : i.title}</h3>
+            {i.text && <p>{i.text}</p>}
+          </div>
+          {i.href && <span class="more" aria-hidden="true">Devamı <Icon name="arrow" /></span>}
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

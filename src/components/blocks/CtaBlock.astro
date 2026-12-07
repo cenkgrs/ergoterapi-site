@@ -1,0 +1,27 @@
+---
+import Icon from '../Icon.astro';
+import { renderMd } from '../../lib/markdown';
+import { getSettings } from '../../lib/content';
+import { telHref, waHref } from '../../lib/site';
+import type { BlockBase } from '../../lib/types';
+interface Props { block: BlockBase }
+const { block: b } = Astro.props;
+const s = getSettings();
+const wa = waHref(s);
+const tel = telHref(s.business.phone);
+---
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-box">
+      <div>
+        {b.title && <h2>{String(b.title)}</h2>}
+        <div class="prose" set:html={renderMd(b.text)} />
+      </div>
+      <div class="actions">
+        {wa && <a class="btn btn--amber" href={wa} data-track="whatsapp_click" target="_blank" rel="noopener"><Icon name="whatsapp" />WhatsApp’tan yazın</a>}
+        {tel && <a class="btn btn--light" href={tel} data-track="phone_click"><Icon name="phone" />{s.business.phone}</a>}
+        {!wa && !tel && <a class="btn btn--amber" href="/iletisim">İletişime geçin <Icon name="arrow" /></a>}
+      </div>
+    </div>
+  </div>
+</section>

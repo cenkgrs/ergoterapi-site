@@ -1,0 +1,10 @@
+node_modules
+dist
+data
+.astro
+.env
+*.md
+.git
+.github
+deploy
+tests

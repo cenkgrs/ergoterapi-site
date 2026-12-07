@@ -1,0 +1,9 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import AdminEditor from '../../components/AdminEditor.astro';
+import { getSettings } from '../../lib/content';
+---
+<Admin title="Site ayarları" active="ayarlar">
+  <div class="topbar"><div><h1>Site ayarları</h1><p>İletişim bilgileri, uzman bilgileri, sosyal medya ve ölçüm kodları. Bu bilgiler tüm sayfalarda ve Google’a giden yapısal veride kullanılır.</p></div></div>
+  <AdminEditor kind="settings" doc={getSettings()} endpoint="/api/admin/settings" />
+</Admin>

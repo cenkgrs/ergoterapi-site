@@ -1,0 +1,25 @@
+---
+import Icon from './Icon.astro';
+import { getSettings } from '../lib/content';
+import { resolveHref, trackKind } from '../lib/site';
+import type { Cta } from '../lib/types';
+interface Props { cta?: Cta | null; variant?: 'amber' | 'ghost' | 'light' | 'default'; sm?: boolean; class?: string }
+const { cta, variant = 'default', sm = false, class: cls } = Astro.props;
+const href = resolveHref(cta?.href, getSettings());
+const kind = trackKind(href);
+const icon = href.startsWith('https://wa.me') ? 'whatsapp' : href.startsWith('tel:') ? 'phone' : 'arrow';
+const ext = /^https?:/.test(href);
+---
+{cta?.label && href && (
+  <a
+    href={href}
+    class:list={['btn', variant !== 'default' && `btn--${variant}`, sm && 'btn--sm', cls]}
+    data-track={kind}
+    target={ext ? '_blank' : undefined}
+    rel={ext ? 'noopener' : undefined}
+  >
+    {icon !== 'arrow' && <Icon name={icon} />}
+    <span>{cta.label}</span>
+    {icon === 'arrow' && <Icon name="arrow" />}
+  </a>
+)}

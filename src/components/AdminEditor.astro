@@ -1,0 +1,12 @@
+---
+import { SITE_URL } from '../lib/env';
+interface Props { kind: 'page' | 'post' | 'settings'; doc: unknown; endpoint: string; view?: string }
+const { kind, doc, endpoint, view } = Astro.props;
+const LT = '\\' + 'u003c';
+const json = JSON.stringify(doc).replace(/</g, LT);
+---
+<div id="editor" data-kind={kind} data-endpoint={endpoint} data-view={view} data-site={SITE_URL}></div>
+<script type="application/json" id="doc" set:html={json} />
+<script>
+  import '../admin/editor';
+</script>

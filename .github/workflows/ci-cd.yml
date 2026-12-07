@@ -1,0 +1,136 @@
+# Her push/PR'da: tip kontrolü + derleme + duman testleri.
+# master'a push'ta testler geçerse: Docker imajı -> GHCR -> sunucuya SSH ile deploy
+# -> canlı sağlık kontrolü. Sunucuda sağlık kontrolü geçmezse önceki sürüme dönülür.
+#
+# Gerekli ayarlar (GitHub > Settings > Secrets and variables > Actions):
+#   Secrets:   SSH_PRIVATE_KEY, SSH_KNOWN_HOSTS, SSH_HOST, SSH_USER, SSH_PORT (22 değilse), ADMIN_PASSWORD
+#   Variables: SITE_URL (https://ergoterapistseyma.com)
+name: CI/CD
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SITE_URL: ${{ vars.SITE_URL || 'https://ergoterapistseyma.com' }}
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tip kontrolü
+        run: npm run check
+      - name: Derleme
+        run: npm run build
+      - name: Duman testleri
+        run: npm test
+
+  deploy:
+    name: Deploy
+    needs: test
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL || 'https://ergoterapistseyma.com' }}
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: İmaj adı
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"
+          echo "IMAGE=ghcr.io/${repo}:${GITHUB_SHA::12}" >> "$GITHUB_ENV"
+          echo "IMAGE_LATEST=ghcr.io/${repo}:latest" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: İmajı derle ve gönder
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}
+            ${{ env.IMAGE_LATEST }}
+          build-args: SITE_URL=${{ env.SITE_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: SSH hazırlığı
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || vars.SSH_PORT || '22' }}
+        run: |
+          for v in SSH_PRIVATE_KEY SSH_KNOWN_HOSTS SSH_HOST SSH_USER; do
+            [ -n "${!v}" ] || { echo "::error::$v secret'ı tanımlı değil"; exit 1; }
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host prod
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 15
+          EOF
+
+      - name: Sunucuya deploy
+        env:
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          if ! printf '%s' "$ADMIN_PASSWORD" | grep -Eq '^[A-Za-z0-9._@%+=!-]{12,}$'; then
+            echo "::error::ADMIN_PASSWORD en az 12 karakter olmalı ve yalnızca harf, rakam ve . _ @ % + = ! - içermeli"
+            exit 1
+          fi
+          ssh prod 'mkdir -p ~/ergoterapi/proxy/sites'
+          scp -q deploy/compose.yml deploy/deploy.sh prod:ergoterapi/
+          scp -q deploy/proxy/compose.yml deploy/proxy/Caddyfile prod:ergoterapi/proxy/
+          scp -q deploy/proxy/sites/ergoterapi.caddy prod:ergoterapi/proxy/sites/
+          printf 'SITE_URL=%s\nSITE_ENV=production\nADMIN_PASSWORD=%s\n' "$SITE_URL" "$ADMIN_PASSWORD" \
+            | ssh prod 'umask 077 && cat > ~/ergoterapi/app.env'
+          printf '%s' "$GHCR_TOKEN" | ssh prod "docker login ghcr.io -u '$GHCR_USER' --password-stdin >/dev/null"
+          status=0
+          ssh prod "bash ~/ergoterapi/deploy.sh '$IMAGE'" || status=$?
+          ssh prod 'docker logout ghcr.io >/dev/null' || true
+          exit $status
+
+      - name: Canlı kontrol
+        run: |
+          check() { curl -fsS --retry 12 --retry-delay 5 --retry-all-errors --max-time 15 "$@"; }
+          check -o /dev/null "$SITE_URL/"
+          check "$SITE_URL/robots.txt" | grep -q '^Sitemap:' || { echo "::error::robots.txt beklenen içerikte değil (SITE_ENV=production?)"; exit 1; }
+          check -o /dev/null "$SITE_URL/sitemap.xml"
+          echo "Yayında: $SITE_URL ($IMAGE)"

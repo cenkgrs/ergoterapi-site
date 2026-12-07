@@ -1,0 +1,25 @@
+# Sitenin sunucudaki tanımı. İmaj GitHub Actions'ta derlenip GHCR'a gönderilir;
+# IMAGE değişkenini deploy.sh verir. Gizli ayarlar app.env içindedir (CI yazar).
+name: ergoterapi
+services:
+  web:
+    image: ${IMAGE:?IMAGE gerekli}
+    container_name: ergoterapi
+    restart: unless-stopped
+    env_file: app.env
+    volumes:
+      - data:/data
+    networks:
+      - web
+    mem_limit: 768m
+    logging:
+      driver: json-file
+      options: { max-size: '10m', max-file: '3' }
+
+networks:
+  web:
+    external: true
+
+volumes:
+  # İçerik, görseller, mesajlar ve panel şifresi burada (docker volume: ergoterapi_data)
+  data:

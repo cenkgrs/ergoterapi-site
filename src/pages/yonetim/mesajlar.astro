@@ -1,0 +1,37 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { getMessages, getConsents, setMessageRead, deleteMessage } from '../../lib/content';
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  const id = String(fd.get('id'));
+  if (fd.get('action') === 'delete') deleteMessage(id);
+  else setMessageRead(id, fd.get('action') === 'read');
+  return Astro.redirect('/yonetim/mesajlar');
+}
+const msgs = getMessages();
+const fmt = (d: string) => new Date(d).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' });
+---
+<Admin title="Mesajlar" active="mesajlar">
+  <div class="topbar"><div><h1>Mesajlar</h1><p>İletişim formundan gelen mesajlar. Kişisel veridir; işiniz bitince silmeniz önerilir (KVKK). Silinen mesajların onay kayıtları ispat için ayrıca saklanır ({getConsents().length} kayıt).</p></div></div>
+  {msgs.length === 0 && <div class="card muted">Henüz mesaj yok.</div>}
+  {msgs.map((m) => (
+    <div class="card" style={m.read ? 'opacity:.75' : 'border-color:#ffb000'}>
+      <div class="topbar" style="margin-bottom:8px">
+        <div><b>{m.name}</b> · <a href={`tel:${m.phone.replace(/[^\d+]/g, '')}`}>{m.phone}</a>{m.email && <> · <a href={`mailto:${m.email}`}>{m.email}</a></>}<div class="muted">{fmt(m.createdAt)} · {m.page}</div></div>
+        <form method="post" style="display:flex;gap:6px">
+          <input type="hidden" name="id" value={m.id} />
+          <button class="btn sm ghost" name="action" value={m.read ? 'unread' : 'read'}>{m.read ? 'Okunmadı yap' : 'Okundu'}</button>
+          <button class="btn sm danger" name="action" value="delete">Sil</button>
+        </form>
+      </div>
+      <div class="msg">{m.message}</div>
+      {m.consent ? (
+        <details class="muted" style="margin-top:8px;font-size:.85rem">
+          <summary>Onay kaydı: {fmt(m.consent.at)} · IP {m.consent.ip}</summary>
+          <ul>{m.consent.texts.map((t) => <li>{t}</li>)}</ul>
+          <div>Aydınlatma metni sürümü: {m.consent.kvkkVersion ? fmt(m.consent.kvkkVersion) : '—'}{m.consent.kvkkHash && <> (arşiv no {m.consent.kvkkHash})</>}. Mesaj silinse de onay kaydı ve onaylanan metnin tam hâli saklanır.</div>
+        </details>
+      ) : <div class="muted" style="margin-top:8px;font-size:.85rem">Bu mesaj onay kaydı tutulmadan önce gelmiş.</div>}
+    </div>
+  ))}
+</Admin>

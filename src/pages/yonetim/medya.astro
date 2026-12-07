@@ -1,0 +1,50 @@
+---
+import Admin from '../../layouts/Admin.astro';
+---
+<Admin title="Görseller" active="medya">
+  <div class="topbar"><div><h1>Görseller</h1><p>Yüklenen her görsel otomatik olarak AVIF/WebP formatına çevrilir ve farklı ekran boyutları için küçültülür.</p></div></div>
+  <div id="media-page"></div>
+  <script>
+    import { dropZone, listMedia, mediaCard, toast, uploadFiles, thumbUrl, type Media } from '../../admin/media-client';
+    const root = document.getElementById('media-page')!;
+    const grid = document.createElement('div');
+    grid.className = 'media-grid';
+    async function draw() {
+      const items = await listMedia();
+      grid.replaceChildren(...items.map((m) => mediaCard(m, () => edit(m))));
+      if (!items.length) grid.textContent = 'Henüz görsel yok.';
+    }
+    function edit(m: Media) {
+      const dlg = document.createElement('dialog');
+      dlg.className = 'modal';
+      dlg.innerHTML = `<div class="modal-head"><h2 style="margin:0">Görsel</h2><button type="button" class="btn sm ghost" data-x>Kapat</button></div>
+        <div class="modal-body"><img alt="" style="max-height:320px;border-radius:12px;margin-bottom:14px" />
+        <p class="muted"></p><div class="f" style="margin-bottom:14px"><label for="alt">Alternatif metin (Google ve ekran okuyucular için)</label><input id="alt" type="text" /></div>
+        <button type="button" class="btn" data-save>Kaydet</button> <button type="button" class="btn danger" data-del>Sil</button></div>`;
+      dlg.querySelector('img')!.src = thumbUrl(m.id);
+      dlg.querySelector('p')!.textContent = `${m.name} · ${m.width}×${m.height} · ${(m.size / 1024).toFixed(0)} KB (tüm boyutlar)`;
+      const alt = dlg.querySelector<HTMLInputElement>('#alt')!;
+      alt.value = m.alt;
+      const close = () => { dlg.close(); dlg.remove(); };
+      dlg.querySelector<HTMLElement>('[data-x]')!.onclick = close;
+      dlg.querySelector<HTMLElement>('[data-save]')!.onclick = async () => {
+        const r = await fetch('/api/admin/media', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: m.id, alt: alt.value }) });
+        toast(r.ok ? 'Kaydedildi' : 'Kaydedilemedi', !r.ok);
+        close();
+        draw();
+      };
+      dlg.querySelector<HTMLElement>('[data-del]')!.onclick = async () => {
+        if (!confirm('Görsel silinsin mi? Kullanıldığı sayfalarda görünmez olur.')) return;
+        const r = await fetch(`/api/admin/media?id=${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+        const d = await r.json().catch(() => ({}));
+        toast(r.ok ? 'Silindi' : d.error || 'Silinemedi', !r.ok);
+        close();
+        draw();
+      };
+      document.body.append(dlg);
+      dlg.showModal();
+    }
+    root.append(dropZone(async (f) => { await uploadFiles(f); draw(); }), document.createElement('br'), grid);
+    draw();
+  </script>
+</Admin>

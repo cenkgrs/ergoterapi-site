@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { getSettings, servicePages } from '../lib/content';
+import { abs } from '../lib/env';
+import { pagePath } from '../lib/site';
+Astro.response.status = 404;
+const s = getSettings();
+const meta = { title: `Sayfa bulunamadı | ${s.site.name}`, description: 'Aradığınız sayfa bulunamadı.', canonical: abs(Astro.url.pathname), robots: 'noindex, follow', ogType: 'website' as const };
+---
+<Base meta={meta}>
+  <section class="page-header">
+    <div class="wrap narrow">
+      <p class="eyebrow">404</p>
+      <h1>Aradığınız sayfa bulunamadı</h1>
+      <p class="lead">Sayfa taşınmış ya da kaldırılmış olabilir. Aşağıdaki bağlantılardan devam edebilirsiniz.</p>
+      <div class="actions" style="margin:24px 0 40px"><a class="btn" href="/">Ana sayfa <Icon name="arrow" /></a><a class="btn btn--ghost" href="/iletisim">İletişim</a></div>
+      <ul class="prose">{servicePages().map((p) => <li><a href={pagePath(p.slug)}>{p.title}</a></li>)}</ul>
+    </div>
+  </section>
+</Base>

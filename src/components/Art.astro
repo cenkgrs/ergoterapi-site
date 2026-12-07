@@ -1,0 +1,28 @@
+---
+/* Görsel yüklenmemişken gösterilen hafif, dekoratif SVG illüstrasyon (oyun temalı). */
+interface Props { variant?: 'hero' | 'split' | 'person'; label?: string }
+const { variant = 'split' } = Astro.props;
+---
+{variant === 'person' ? (
+  <svg class="art" viewBox="0 0 400 500" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <rect width="400" height="500" fill="#004225" />
+    <circle cx="200" cy="190" r="74" fill="#FFCF9D" />
+    <path d="M70 500c0-96 58-170 130-170s130 74 130 170z" fill="#FFCF9D" />
+    <path d="M126 176c0-52 34-88 76-88s76 30 76 86c-24-30-60-40-96-34-22 4-40 16-56 36z" fill="#14261c" opacity=".85" />
+    <circle cx="320" cy="80" r="34" fill="#FFB000" />
+  </svg>
+) : (
+  <svg class="art" viewBox="0 0 500 530" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+    <rect width="500" height="530" fill="#004225" />
+    <circle cx="380" cy="120" r="150" fill="#0b5332" />
+    <path d="M-20 420c90-70 190-80 300-30s170 40 240-10v170H-20z" fill="#F5F5DC" opacity=".14" />
+    <rect x="86" y="300" width="96" height="96" rx="18" fill="#FFB000" transform="rotate(-10 134 348)" />
+    <rect x="196" y="318" width="84" height="84" rx="16" fill="#FFCF9D" transform="rotate(8 238 360)" />
+    <rect x="140" y="214" width="88" height="88" rx="16" fill="#F5F5DC" transform="rotate(4 184 258)" />
+    <circle cx="340" cy="360" r="46" fill="#FFB000" opacity=".9" />
+    <path d="M330 220c30-40 80-46 110-18-34 6-62 22-80 52-12-4-22-14-30-34z" fill="#FFCF9D" />
+    <path d="M150 140c18-30 52-46 86-40" stroke="#FFCF9D" stroke-width="10" stroke-linecap="round" fill="none" />
+    <circle cx="112" cy="160" r="14" fill="#FFCF9D" />
+    <path d="M300 300v-60" stroke="#FFCF9D" stroke-width="8" stroke-linecap="round" />
+  </svg>
+)}

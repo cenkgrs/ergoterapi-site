@@ -1,0 +1,65 @@
+---
+import Icon from '../Icon.astro';
+import SectionHead from '../SectionHead.astro';
+import { getSettings, publishedPages } from '../../lib/content';
+import { fullAddress, telHref, waHref } from '../../lib/site';
+import { DAY_TR } from '../../lib/schema';
+import { CONSENTS } from '../../lib/consent';
+import type { BlockBase } from '../../lib/types';
+interface Props { block: BlockBase }
+const { block: b } = Astro.props;
+const s = getSettings();
+const biz = s.business;
+const addr = fullAddress(s);
+const wa = waHref(s);
+const hours = biz.hours.filter((h) => h.days?.length);
+const q = biz.lat && biz.lng ? `${biz.lat},${biz.lng}` : addr;
+const mapSrc = q ? `https://www.google.com/maps?q=${encodeURIComponent(q)}&z=16&output=embed` : '';
+const hasKvkk = publishedPages().some((p) => p.slug === 'kvkk');
+---
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <SectionHead eyebrow={b.eyebrow} title={b.title} intro={b.text} />
+    <div class="contact-grid">
+      <div>
+        <ul class="info-list">
+          {addr && (
+            <li><span class="ico"><Icon name="pin" /></span><div><b>Adres</b><address>{addr}</address>{biz.mapsUrl && <a href={biz.mapsUrl} target="_blank" rel="noopener">Yol tarifi al</a>}</div></li>
+          )}
+          {biz.phone && <li><span class="ico"><Icon name="phone" /></span><div><b>Telefon</b><a href={telHref(biz.phone)} data-track="phone_click">{biz.phone}</a></div></li>}
+          {wa && <li><span class="ico"><Icon name="whatsapp" /></span><div><b>WhatsApp</b><a href={wa} data-track="whatsapp_click" target="_blank" rel="noopener">Mesaj gönderin</a></div></li>}
+          {biz.email && <li><span class="ico"><Icon name="mail" /></span><div><b>E-posta</b><a href={`mailto:${biz.email}`} data-track="email_click">{biz.email}</a></div></li>}
+          {(hours.length > 0 || biz.hoursNote) && (
+            <li><span class="ico"><Icon name="clock" /></span><div><b>Çalışma saatleri</b>
+              <ul class="hours">{hours.map((h) => <li>{h.days.map((d) => DAY_TR[d] || d).join(', ')}: {h.opens}–{h.closes}</li>)}</ul>
+              {biz.hoursNote && <span>{biz.hoursNote}</span>}
+            </div></li>
+          )}
+          {biz.areaServed.length > 0 && <li><span class="ico"><Icon name="users" /></span><div><b>Hizmet bölgeleri</b>{biz.areaServed.join(', ')}</div></li>}
+        </ul>
+        {b.showMap && mapSrc && (
+          <div class="map"><button type="button" class="btn btn--light" data-map={mapSrc}><Icon name="pin" />Haritayı göster</button></div>
+        )}
+      </div>
+      {b.showForm && (
+        <div class="form-card">
+          <h3>Mesaj bırakın, size dönüş yapalım</h3>
+          <form data-contact method="post" action="/api/contact">
+            <div class="field"><label for="c-name">Adınız soyadınız</label><input id="c-name" name="name" required maxlength="80" autocomplete="name" /></div>
+            <div class="field"><label for="c-phone">Telefon</label><input id="c-phone" name="phone" type="tel" required maxlength="30" autocomplete="tel" inputmode="tel" /></div>
+            <div class="field"><label for="c-email">E-posta (isteğe bağlı)</label><input id="c-email" name="email" type="email" maxlength="120" autocomplete="email" /></div>
+            <div class="field"><label for="c-msg">Mesajınız</label><textarea id="c-msg" name="message" required maxlength="2000" placeholder="Çocuğunuzun yaşı ve size uygun arama saatleri…"></textarea></div>
+            <div class="hp" aria-hidden="true"><label for="c-web">Web siteniz</label><input id="c-web" name="website" tabindex="-1" autocomplete="off" /></div>
+            <input type="hidden" name="page" value={Astro.url.pathname} />
+            {CONSENTS.map((c) => (
+              <label class="check check--tight"><input type="checkbox" name={c.name} value="1" required /><span>{c.text}{hasKvkk && <> <a href="/kvkk" target="_blank" rel="noopener">Aydınlatma metni</a></>}</span></label>
+            ))}
+            <p class="form-note">Lütfen mesajınızda sağlık bilgisi paylaşmayın; ayrıntıları görüşmede konuşabiliriz.</p>
+            <button class="btn" type="submit">Gönder <Icon name="arrow" /></button>
+            <p class="form-msg" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      )}
+    </div>
+  </div>
+</section>

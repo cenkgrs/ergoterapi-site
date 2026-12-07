@@ -1,0 +1,16 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import AdminEditor from '../../../components/AdminEditor.astro';
+import { getPost } from '../../../lib/content';
+import type { Post } from '../../../lib/types';
+const id = Astro.params.id!;
+const isNew = id === 'yeni';
+const now = new Date().toISOString();
+const blank: Post = { id: '', slug: '', title: '', excerpt: '', cover: null, body: '', faq: [], status: 'draft', seo: {}, publishedAt: now, updatedAt: '', createdAt: '' };
+const post = isNew ? blank : getPost(id);
+if (!post) return Astro.redirect('/yonetim/blog');
+---
+<Admin title={post.title || 'Yeni yazı'} active="blog">
+  <div class="topbar"><div><a href="/yonetim/blog">← Blog yazıları</a><h1>{isNew ? 'Yeni yazı' : post.title}</h1></div></div>
+  <AdminEditor kind="post" doc={post} endpoint="/api/admin/posts" view={isNew ? undefined : `/blog/${post.slug}`} />
+</Admin>

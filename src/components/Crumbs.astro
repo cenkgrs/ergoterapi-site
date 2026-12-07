@@ -1,0 +1,14 @@
+---
+import type { Crumb } from '../lib/site';
+interface Props { items: Crumb[] }
+const { items } = Astro.props;
+---
+{items.length > 1 && (
+  <nav class="crumbs" aria-label="Sayfa konumu">
+    <ol>
+      {items.map((c, i) => (
+        <li>{i === items.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.path}>{c.name}</a>}</li>
+      ))}
+    </ol>
+  </nav>
+)}

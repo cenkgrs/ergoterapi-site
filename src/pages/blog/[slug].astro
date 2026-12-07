@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import Picture from '../../components/Picture.astro';
+import PostCard from '../../components/PostCard.astro';
+import Faq from '../../components/blocks/Faq.astro';
+import CtaBlock from '../../components/blocks/CtaBlock.astro';
+import ContentInfo from '../../components/ContentInfo.astro';
+import { getPostBySlug, getSettings, getMediaItem, publishedPosts } from '../../lib/content';
+import { renderMd, plain } from '../../lib/markdown';
+import { postGraph, postMeta } from '../../lib/seo';
+import { formatDate } from '../../lib/site';
+import { isAuthed } from '../../lib/auth';
+
+const post = getPostBySlug(Astro.params.slug || '', isAuthed(Astro.cookies));
+if (!post) return Astro.rewrite('/404');
+const s = getSettings();
+const meta = postMeta(post, s);
+const crumbs = [{ name: 'Ana Sayfa', path: '/' }, { name: 'Blog', path: '/blog' }, { name: post.title, path: `/blog/${post.slug}` }];
+const graph = postGraph(post, s, meta, crumbs);
+const minutes = Math.max(1, Math.round(plain(post.body).split(/\s+/).length / 200));
+const related = publishedPosts().filter((p) => p.id !== post.id).slice(0, 3);
+const photo = getMediaItem(s.person.photo?.id);
+const updated = post.updatedAt.slice(0, 10) !== post.publishedAt.slice(0, 10);
+---
+<Base meta={meta} graph={graph} draft={post.status === 'draft'} lcpImage={post.cover} lcpSizes="(max-width: 860px) 92vw, 820px">
+  <article class="article">
+    <header class="article-head">
+      <div class="wrap narrow">
+        <Crumbs items={crumbs} />
+        <h1>{post.title}</h1>
+        <p class="meta-line">
+          <a href="/hakkimda" rel="author">{s.person.name}</a>, {s.person.jobTitle} ·
+          <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+          {updated && <> · Güncellendi: <time datetime={post.updatedAt}>{formatDate(post.updatedAt)}</time></>}
+          · {minutes} dk okuma
+        </p>
+      </div>
+    </header>
+    <div class="wrap narrow">
+      {getMediaItem(post.cover?.id) && <figure class="article-cover"><Picture image={post.cover} sizes="(max-width: 860px) 92vw, 820px" priority /></figure>}
+      <div class="prose" set:html={renderMd(post.body)} />
+      <aside class="author-box" aria-label="Yazar hakkında">
+        <div class="avatar">{photo ? <Picture image={s.person.photo} sizes="72px" alt={s.person.name} /> : s.person.name.charAt(0)}</div>
+        <div><b>{s.person.name}</b> · {s.person.jobTitle}<p>{s.person.shortBio}</p><a href="/hakkimda">Hakkımda daha fazla bilgi</a></div>
+      </aside>
+      <ContentInfo updatedAt={post.updatedAt} review={post.review} sources={post.sources} showAuthor={false} />
+    </div>
+  </article>
+  {post.faq.length > 0 && <Faq block={{ _id: 'faq', type: 'faq', title: 'Sık sorulan sorular', items: post.faq, tone: 'white' }} />}
+  {related.length > 0 && (
+    <section class="section">
+      <div class="wrap"><h2>Diğer yazılar</h2><ul class="cards">{related.map((p) => <PostCard post={p} />)}</ul></div>
+    </section>
+  )}
+  <CtaBlock block={{ _id: 'cta', type: 'cta', title: 'İletişim ve ulaşım bilgileri', text: 'Özel Sağlık Meslek Hizmet Biriminin adresi, çalışma günleri ve iletişim bilgileri iletişim sayfasında yer almaktadır.' }} />
+</Base>

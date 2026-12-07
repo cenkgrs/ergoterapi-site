@@ -1,0 +1,111 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import { getSettings, getMediaItem } from '../lib/content';
+import { IS_PROD, abs } from '../lib/env';
+import { ldJson, type Meta } from '../lib/seo';
+import { telHref, waHref } from '../lib/site';
+import { fileName } from '../lib/media';
+import type { ImageRef } from '../lib/types';
+
+interface Props {
+  meta: Meta;
+  graph?: unknown;
+  draft?: boolean;
+  /** İlk ekrandaki (LCP) görsel – önceden yüklenir */
+  lcpImage?: ImageRef;
+  lcpSizes?: string;
+}
+const { meta, graph, draft = false, lcpImage, lcpSizes = '100vw' } = Astro.props;
+const s = getSettings();
+const current = Astro.url.pathname;
+const robots = IS_PROD && !draft ? meta.robots : 'noindex, nofollow';
+const wa = waHref(s);
+const tel = telHref(s.business.phone);
+const lcp = getMediaItem(lcpImage?.id);
+const t = s.tracking;
+---
+<!doctype html>
+<html lang="tr" dir="ltr" data-ga={t.ga4 || undefined} data-clarity={t.clarity || undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{meta.title}</title>
+    <meta name="description" content={meta.description} />
+    <link rel="canonical" href={meta.canonical} />
+    <meta name="robots" content={robots} />
+    <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/fraunces-tr.woff2" as="font" type="font/woff2" crossorigin />
+    {lcp && (
+      <link rel="preload" as="image" type="image/avif" fetchpriority="high" imagesrcset={lcp.widths.map((w) => `/media/${fileName(lcp.id, w, 'avif')} ${w}w`).join(', ')} imagesizes={lcpSizes} />
+    )}
+    <meta name="theme-color" content="#004225" />
+    <meta name="author" content={s.person.name} />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/icons/icon-96.png" sizes="96x96" type="image/png" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="alternate" type="application/rss+xml" title={`${s.site.name} – Blog`} href={abs('/blog/rss.xml')} />
+
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:type" content={meta.ogType} />
+    <meta property="og:site_name" content={s.site.name} />
+    <meta property="og:title" content={meta.title} />
+    <meta property="og:description" content={meta.description} />
+    <meta property="og:url" content={meta.canonical} />
+    {meta.image && (
+      <>
+        <meta property="og:image" content={meta.image.url} />
+        <meta property="og:image:width" content={String(meta.image.width)} />
+        <meta property="og:image:height" content={String(meta.image.height)} />
+        <meta property="og:image:alt" content={meta.image.alt} />
+        <meta property="og:image:type" content="image/jpeg" />
+      </>
+    )}
+    {meta.published && <meta property="article:published_time" content={meta.published} />}
+    {meta.modified && <meta property={meta.ogType === 'article' ? 'article:modified_time' : 'og:updated_time'} content={meta.modified} />}
+    {meta.ogType === 'article' && <meta property="article:author" content={s.person.name} />}
+    <meta name="twitter:card" content={meta.image ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={meta.title} />
+    <meta name="twitter:description" content={meta.description} />
+    {meta.image && <meta name="twitter:image" content={meta.image.url} />}
+
+    {t.googleVerification && <meta name="google-site-verification" content={t.googleVerification} />}
+    {t.bingVerification && <meta name="msvalidate.01" content={t.bingVerification} />}
+    {t.yandexVerification && <meta name="yandex-verification" content={t.yandexVerification} />}
+    {s.business.district && <meta name="geo.region" content="TR-34" />}
+    {s.business.district && <meta name="geo.placename" content={`${s.business.district}, ${s.business.city}`} />}
+    {s.business.lat && s.business.lng && <meta name="geo.position" content={`${s.business.lat};${s.business.lng}`} />}
+    {s.business.lat && s.business.lng && <meta name="ICBM" content={`${s.business.lat}, ${s.business.lng}`} />}
+    {graph && <script type="application/ld+json" set:html={ldJson(graph)} />}
+  </head>
+  <body class:list={[(wa || tel) && 'has-bar']}>
+    <a class="skip" href="#main">İçeriğe geç</a>
+    {draft && <div class="draft-banner">Taslak önizleme – bu sayfa ziyaretçilere görünmez.</div>}
+    <Header current={current} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer updated={meta.modified} />
+    {(wa || tel) && (
+      <nav class="mobile-bar" aria-label="Hızlı iletişim">
+        {wa && <a class="btn btn--amber" href={wa} data-track="whatsapp_click" target="_blank" rel="noopener"><Icon name="whatsapp" />WhatsApp</a>}
+        {tel && <a class:list={['btn btn--light', !wa && 'btn--amber']} href={tel} data-track="phone_click"><Icon name="phone" />Ara</a>}
+      </nav>
+    )}
+    <div class="consent" role="dialog" aria-live="polite" aria-label="Çerez tercihleri" hidden>
+      <p>Siteyi geliştirmek için, onay verirseniz anonim ziyaret istatistikleri (Google Analytics) kullanıyoruz. Zorunlu olmayan hiçbir çerez onayınız olmadan çalışmaz. <a href="/kvkk">Ayrıntılar</a></p>
+      <div class="actions">
+        <button type="button" class="btn btn--sm" data-consent="granted">Kabul et</button>
+        <button type="button" class="btn btn--sm btn--ghost" data-consent="denied">Reddet</button>
+      </div>
+    </div>
+    <script>
+      import '../scripts/site';
+    </script>
+  </body>
+</html>

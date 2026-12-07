@@ -1,0 +1,21 @@
+---
+import Picture from '../Picture.astro';
+import SectionHead from '../SectionHead.astro';
+import { getMediaItem } from '../../lib/content';
+import type { BlockBase, ImageRef } from '../../lib/types';
+interface Props { block: BlockBase }
+const { block: b } = Astro.props;
+const items = ((b.images as { image: ImageRef; caption?: string }[]) || []).filter((i) => getMediaItem(i.image?.id));
+---
+{items.length > 0 && (
+  <section class:list={['section', `tone-${b.tone || 'default'}`]}>
+    <div class="wrap">
+      <SectionHead eyebrow={b.eyebrow} title={b.title} />
+      <ul class="gallery">
+        {items.map((i) => (
+          <li><figure><div class="frame"><Picture image={i.image} sizes="(max-width: 600px) 92vw, 380px" /></div>{i.caption && <figcaption>{i.caption}</figcaption>}</figure></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}

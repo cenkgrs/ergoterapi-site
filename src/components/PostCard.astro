@@ -1,0 +1,16 @@
+---
+import Picture from './Picture.astro';
+import Icon from './Icon.astro';
+import { getMediaItem } from '../lib/content';
+import { formatDate } from '../lib/site';
+import type { Post } from '../lib/types';
+interface Props { post: Post }
+const { post: p } = Astro.props;
+---
+<li class="card post-card">
+  {getMediaItem(p.cover?.id) && <div class="card-img"><Picture image={p.cover} sizes="(max-width: 600px) 92vw, 380px" /></div>}
+  <time datetime={p.publishedAt}>{formatDate(p.publishedAt)}</time>
+  <h3><a class="stretched" href={`/blog/${p.slug}`}>{p.title}</a></h3>
+  <p>{p.excerpt}</p>
+  <span class="more" aria-hidden="true">Okumaya devam et <Icon name="arrow" /></span>
+</li>

@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import PostCard from '../../components/PostCard.astro';
+import CtaBlock from '../../components/blocks/CtaBlock.astro';
+import { getSettings, publishedPosts } from '../../lib/content';
+import { abs } from '../../lib/env';
+import { listGraph, listMeta } from '../../lib/seo';
+const s = getSettings();
+const posts = publishedPosts();
+const meta = listMeta(s, {
+  title: `Ergoterapi Blogu: Ailelere Rehber Yazılar | ${s.person.name}`,
+  description: `Duyu bütünleme, ince motor beceriler, okula hazırlık ve çocuk gelişimi üzerine ${s.person.jobTitle.toLocaleLowerCase('tr')} ${s.person.name}’ten ailelere pratik ve güvenilir rehber yazılar.`,
+  path: '/blog',
+});
+const crumbs = [{ name: 'Ana Sayfa', path: '/' }, { name: 'Blog', path: '/blog' }];
+const graph = listGraph(s, meta, 'CollectionPage', crumbs, {
+  mainEntity: { '@type': 'ItemList', itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/blog/${p.slug}`), name: p.title })) },
+});
+---
+<Base meta={meta} graph={graph}>
+  <section class="page-header">
+    <div class="wrap">
+      <Crumbs items={crumbs} />
+      <p class="eyebrow">Blog</p>
+      <h1>Ailelere rehber yazılar</h1>
+      <p class="lead">Çocuğunuzun gelişimini günlük yaşamda desteklemek için ergoterapi bakış açısıyla hazırlanmış pratik bilgiler.</p>
+    </div>
+  </section>
+  <section class="section" style="padding-top:0">
+    <div class="wrap">
+      <h2 class="sr-only">Tüm yazılar</h2>
+      {posts.length ? <ul class="cards">{posts.map((p) => <PostCard post={p} />)}</ul> : <p class="empty-state">Yakında yeni yazılar eklenecek.</p>}
+    </div>
+  </section>
+  <CtaBlock block={{ _id: 'cta', type: 'cta', title: 'Aklınıza takılan bir soru mu var?', text: 'Çocuğunuzla ilgili sorularınız için WhatsApp’tan yazabilir ya da arayabilirsiniz.' }} />
+</Base>

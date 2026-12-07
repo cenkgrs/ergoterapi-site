@@ -1,0 +1,22 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { getPosts } from '../../../lib/content';
+import { formatDate } from '../../../lib/site';
+const posts = [...getPosts()].sort((a, b) => +new Date(b.publishedAt) - +new Date(a.publishedAt));
+---
+<Admin title="Blog" active="blog">
+  <div class="topbar"><div><h1>Blog yazıları</h1><p>Ailelere yönelik rehber yazılar, Google ve yapay zekâ aramalarında görünürlüğünüzü artırır.</p></div><a class="btn amber" href="/yonetim/blog/yeni">+ Yeni yazı</a></div>
+  <table class="list">
+    <thead><tr><th>Başlık</th><th class="hide-sm">Tarih</th><th>Durum</th><th></th></tr></thead>
+    <tbody>
+      {posts.map((p) => (
+        <tr>
+          <td><a href={`/yonetim/blog/${p.id}`}><b>{p.title}</b></a></td>
+          <td class="hide-sm muted">{formatDate(p.publishedAt)}</td>
+          <td><span class:list={['pill', p.status === 'draft' && 'draft']}>{p.status === 'draft' ? 'Taslak' : 'Yayında'}</span></td>
+          <td class="actions"><a class="btn sm ghost" href={`/blog/${p.slug}`} target="_blank" rel="noopener">Gör</a> <a class="btn sm" href={`/yonetim/blog/${p.id}`}>Düzenle</a></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</Admin>

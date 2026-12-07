@@ -1,0 +1,37 @@
+---
+import '../../admin/admin.css';
+import { checkPassword, createSession, isAuthed, rateLimit } from '../../lib/auth';
+if (isAuthed(Astro.cookies)) return Astro.redirect('/yonetim');
+let error = '';
+if (Astro.request.method === 'POST') {
+  if (!rateLimit(`login:${Astro.clientAddress}`, 6, 15 * 60_000)) {
+    error = 'Çok fazla deneme. 15 dakika sonra tekrar deneyin.';
+  } else {
+    const fd = await Astro.request.formData();
+    if (checkPassword(String(fd.get('password') || ''))) {
+      createSession(Astro.cookies);
+      return Astro.redirect('/yonetim');
+    }
+    error = 'Şifre hatalı.';
+  }
+}
+---
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" /><title>Giriş · Yönetim</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="login">
+      <form class="card" method="post">
+        <h1>Yönetim paneli</h1>
+        <p class="muted">Devam etmek için şifrenizi girin.</p>
+        {error && <div class="err-box">{error}</div>}
+        <div class="f" style="margin-bottom:14px"><label for="pw">Şifre</label><input id="pw" type="password" name="password" required autofocus autocomplete="current-password" /></div>
+        <button class="btn" type="submit" style="width:100%;justify-content:center">Giriş yap</button>
+      </form>
+    </div>
+  </body>
+</html>

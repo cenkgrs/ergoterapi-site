@@ -1,0 +1,25 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import AdminEditor from '../../../components/AdminEditor.astro';
+import { getPage } from '../../../lib/content';
+import { pagePath } from '../../../lib/site';
+import type { Page } from '../../../lib/types';
+const id = Astro.params.id!;
+const isNew = id === 'yeni';
+const blank: Page = {
+  id: '', slug: '', title: 'Yeni sayfa', kind: 'page', schemaType: 'WebPage', status: 'draft', seo: {}, nav: { show: false, order: 50 },
+  card: { summary: '', icon: '', image: null },
+  blocks: [
+    { _id: 'b1', type: 'pageHeader', eyebrow: '', title: 'Yeni sayfa', intro: '', image: null },
+    { _id: 'b2', type: 'text', eyebrow: '', title: '', body: '', tone: 'default' },
+    { _id: 'b3', type: 'cta', title: 'Çocuğunuz için ilk adımı birlikte atalım', text: '' },
+  ],
+  createdAt: '', updatedAt: '',
+};
+const page = isNew ? blank : getPage(id);
+if (!page) return Astro.redirect('/yonetim/sayfalar');
+---
+<Admin title={page.title} active="sayfalar">
+  <div class="topbar"><div><a href="/yonetim/sayfalar">← Sayfalar</a><h1>{isNew ? 'Yeni sayfa' : page.title}</h1>{!isNew && <p class="url">{pagePath(page.slug)}</p>}</div></div>
+  <AdminEditor kind="page" doc={page} endpoint="/api/admin/pages" view={isNew ? undefined : pagePath(page.slug)} />
+</Admin>

@@ -1,0 +1,13 @@
+---
+import { renderMd } from '../../lib/markdown';
+import type { BlockBase } from '../../lib/types';
+interface Props { block: BlockBase }
+const { block: b } = Astro.props;
+---
+<section class:list={['section', `tone-${b.tone || 'default'}`]}>
+  <div class="wrap narrow">
+    {b.eyebrow && <p class="eyebrow">{String(b.eyebrow)}</p>}
+    {b.title && <h2>{String(b.title)}</h2>}
+    <div class="prose" set:html={renderMd(b.body)} />
+  </div>
+</section>

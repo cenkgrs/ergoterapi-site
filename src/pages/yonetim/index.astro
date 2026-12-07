@@ -1,0 +1,52 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { getMessages, getPages, getPosts, getSettings, getMedia } from '../../lib/content';
+import { IS_PROD, SITE_URL } from '../../lib/env';
+const s = getSettings();
+const pages = getPages();
+const posts = getPosts();
+const unread = getMessages().filter((m) => !m.read).length;
+const b = s.business;
+const checks: [boolean, string, string][] = [
+  [IS_PROD, 'Site “production” modunda (Google’a açık)', 'SITE_ENV=production ayarlanmadıkça site arama motorlarına kapalıdır.'],
+  [!SITE_URL.includes('localhost'), 'Alan adı tanımlı', `SITE_URL şu an: ${SITE_URL}`],
+  [!!b.phone, 'Telefon numarası', 'Ayarlar > İşletme'],
+  [!!(b.whatsapp || b.phone), 'WhatsApp numarası', 'Ayarlar > İşletme'],
+  [!!b.street, 'Açık adres (Google Business Profile ile birebir aynı)', 'Ayarlar > İşletme'],
+  [!!(b.lat && b.lng), 'Harita koordinatları', 'Google Haritalar’da konuma sağ tıklayıp koordinatları kopyalayın.'],
+  [b.hours.length > 0, 'Çalışma saatleri', 'Ayarlar > İşletme'],
+  [!!s.social.instagram, 'Instagram profil adresi', 'Ayarlar > Sosyal medya (isim aramasında site + Instagram birlikte çıkması için önemli)'],
+  [!!s.social.googleBusiness, 'Google Business Profile bağlantısı', 'Yerel aramada (Esenyurt/Beylikdüzü) en etkili adım.'],
+  [!!s.person.photo, 'Uzman fotoğrafı', 'Ayarlar > Uzman'],
+  [s.person.alumniOf.length > 0, 'Eğitim bilgisi (E-E-A-T)', 'Ayarlar > Uzman'],
+  [!!s.site.defaultOgImage, 'Paylaşım görseli (Instagram/WhatsApp önizlemesi)', 'Ayarlar > Site'],
+  [!!s.tracking.googleVerification, 'Google Search Console doğrulaması', 'Ayarlar > Ölçüm'],
+  [!!s.tracking.ga4, 'Google Analytics 4', 'Ayarlar > Ölçüm'],
+];
+const done = checks.filter((c) => c[0]).length;
+---
+<Admin title="Panel" active="">
+  <div class="topbar"><div><h1>Hoş geldiniz</h1><p>Sitenizin içeriklerini buradan yönetebilirsiniz.</p></div><a class="btn amber" href="/yonetim/blog/yeni">+ Yeni blog yazısı</a></div>
+  <div class="grid2">
+    <a class="card" href="/yonetim/sayfalar" style="text-decoration:none"><div class="stat">{pages.length}</div>Sayfa ({pages.filter((p) => p.status === 'draft').length} taslak)</a>
+    <a class="card" href="/yonetim/blog" style="text-decoration:none"><div class="stat">{posts.length}</div>Blog yazısı</a>
+    <a class="card" href="/yonetim/medya" style="text-decoration:none"><div class="stat">{getMedia().length}</div>Görsel</a>
+    <a class="card" href="/yonetim/mesajlar" style="text-decoration:none"><div class="stat">{unread}</div>Okunmamış mesaj</a>
+  </div>
+  <div class="card">
+    <h2>Yayın ve SEO kontrol listesi ({done}/{checks.length})</h2>
+    <ul class="check-list">
+      {checks.map(([ok, label, help]) => (
+        <li><span class={ok ? 'ok' : 'no'}>{ok ? '✓' : '!'}</span><div><b>{label}</b>{!ok && <div class="muted">{help}</div>}</div></li>
+      ))}
+    </ul>
+  </div>
+  <div class="card">
+    <h2>İpuçları</h2>
+    <ul>
+      <li>Metinlerde <b>“en iyi”, “garanti”, “kesin sonuç”</b> gibi ifadeler, fiyat/kampanya ve hasta/veli yorumları kullanmayın (Sağlık Hizmetlerinde Tanıtım Yönetmeliği).</li>
+      <li>Her ay en az 1–2 blog yazısı eklemek; Google ve yapay zekâ aramalarında görünürlüğü artırır.</li>
+      <li>Görsel yüklerken <b>alternatif metin</b> (görselde ne olduğu) yazın.</li>
+    </ul>
+  </div>
+</Admin>

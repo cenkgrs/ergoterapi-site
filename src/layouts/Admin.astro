@@ -1,0 +1,44 @@
+---
+import '../admin/admin.css';
+import { getMessages, getSettings } from '../lib/content';
+interface Props { title: string; active?: string }
+const { title, active = '' } = Astro.props;
+const unread = getMessages().filter((m) => !m.read).length;
+const s = getSettings();
+const nav = [
+  ['', 'Panel', '/yonetim'],
+  ['sayfalar', 'Sayfalar', '/yonetim/sayfalar'],
+  ['blog', 'Blog yazıları', '/yonetim/blog'],
+  ['medya', 'Görseller', '/yonetim/medya'],
+  ['mesajlar', 'Mesajlar', '/yonetim/mesajlar'],
+  ['ayarlar', 'Site ayarları', '/yonetim/ayarlar'],
+];
+---
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Yönetim</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="side">
+        <a class="logo" href="/yonetim">{s.site.shortName}<small>Yönetim paneli</small></a>
+        {nav.map(([k, label, href]) => (
+          <a class:list={['nav', active === k && 'on']} href={href}>{label}{k === 'mesajlar' && unread > 0 && <span class="badge">{unread}</span>}</a>
+        ))}
+        <div class="bottom">
+          <a class="nav" href="/" target="_blank" rel="noopener">Siteyi görüntüle ↗</a>
+          <a class:list={['nav', active === 'sifre' && 'on']} href="/yonetim/sifre">Şifre</a>
+          <form method="post" action="/yonetim/cikis"><button type="submit">Çıkış yap</button></form>
+        </div>
+      </aside>
+      <main class="main">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+---
+import Picture from '../Picture.astro';
+import Crumbs from '../Crumbs.astro';
+import { renderInline, renderMd } from '../../lib/markdown';
+import { getMediaItem } from '../../lib/content';
+import type { Crumb } from '../../lib/site';
+import type { BlockBase, ImageRef } from '../../lib/types';
+interface Props { block: BlockBase; first: boolean; crumbs: Crumb[] }
+const { block: b, first, crumbs } = Astro.props;
+const H = first ? 'h1' : 'h2';
+const image = b.image as ImageRef;
+const hasImg = !!getMediaItem(image?.id);
+---
+<section class="page-header">
+  <div class="wrap">
+    {first && <Crumbs items={crumbs} />}
+    <div class:list={['grid', hasImg && 'has-img']}>
+      <div>
+        {b.eyebrow && <p class="eyebrow">{String(b.eyebrow)}</p>}
+        <H set:html={renderInline(b.title)} />
+        {b.intro && <div class="lead prose" set:html={renderMd(b.intro)} />}
+      </div>
+      {hasImg && <div class="media"><Picture image={image} sizes="(max-width: 800px) 92vw, 440px" priority={first} /></div>}
+    </div>
+  </div>
+</section>

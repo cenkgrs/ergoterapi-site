@@ -1,0 +1,12 @@
+# Ergoterapist Şeyma Gürses — canonical adres: https://ergoterapistseyma.com (www'siz)
+# Bu dosya her deploy'da GitHub Actions tarafından güncellenir.
+
+www.ergoterapistseyma.com {
+	redir https://ergoterapistseyma.com{uri} permanent
+}
+
+ergoterapistseyma.com {
+	encode zstd gzip
+	header -Server
+	reverse_proxy ergoterapi:4321
+}

@@ -1,0 +1,74 @@
+---
+import Icon from './Icon.astro';
+import { getSettings, servicePages, publishedPages } from '../lib/content';
+import { navItems, pagePath, telHref, waHref, fullAddress, formatDate } from '../lib/site';
+import { DAY_TR } from '../lib/schema';
+interface Props { updated?: string }
+const { updated } = Astro.props;
+const s = getSettings();
+const b = s.business;
+const services = servicePages();
+const nav = navItems();
+const hasKvkk = publishedPages().some((p) => p.slug === 'kvkk');
+const addr = fullAddress(s);
+const social = [
+  ['instagram', s.social.instagram, 'Instagram'],
+  ['pin', s.social.googleBusiness, 'Google Haritalar profili'],
+].filter(([, u]) => u);
+const year = new Date().getFullYear();
+const ed = s.editorial;
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <p class="brand-name">{s.site.name}</p>
+        <p>{s.site.tagline}</p>
+        {social.length > 0 && (
+          <div class="social">
+            {social.map(([icon, url, label]) => (
+              <a href={url} target="_blank" rel="noopener me" aria-label={label}><Icon name={icon} /></a>
+            ))}
+          </div>
+        )}
+      </div>
+      {services.length > 0 && (
+        <div>
+          <h2>Hizmetler</h2>
+          <ul>{services.map((p) => <li><a href={pagePath(p.slug)}>{p.title}</a></li>)}</ul>
+        </div>
+      )}
+      <div>
+        <h2>Sayfalar</h2>
+        <ul>
+          {nav.map((i) => <li><a href={i.href}>{i.label}</a></li>)}
+          <li><a href="/blog">Blog</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>İletişim</h2>
+        <ul>
+          {addr && <li><address>{addr}</address></li>}
+          {b.phone && <li><a href={telHref(b.phone)} data-track="phone_click">{b.phone}</a></li>}
+          {waHref(s) && <li><a href={waHref(s)} data-track="whatsapp_click" target="_blank" rel="noopener">WhatsApp ile yazın</a></li>}
+          {b.email && <li><a href={`mailto:${b.email}`} data-track="email_click">{b.email}</a></li>}
+          {b.hours.filter((h) => h.days?.length).map((h) => (
+            <li>{h.days.map((d) => DAY_TR[d] || d).join(', ')}: {h.opens}–{h.closes}</li>
+          ))}
+          {b.hoursNote && <li>{b.hoursNote}</li>}
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© {year} {s.site.name}. {updated && <>Son güncelleme: <time datetime={updated}>{formatDate(updated)}</time>.</>}</span>
+      <span>
+        {hasKvkk && <><a href="/kvkk">KVKK ve gizlilik</a> · </>}
+        <button type="button" data-consent-open>Çerez tercihleri</button>
+      </span>
+    </div>
+    <p class="foot-bottom" style="margin-top:12px;border:0;padding:0;opacity:.75">
+      <span>Bu sitedeki içerikler bilgilendirme amaçlıdır; tanı ve tedavi yerine geçmez.</span>
+      {ed?.name && <span>İçerik sorumlusu: {ed.name}{ed.role && ` (${ed.role})`}{ed.email && <> · <a href={`mailto:${ed.email}`}>{ed.email}</a></>}</span>}
+    </p>
+  </div>
+</footer>

@@ -1,0 +1,42 @@
+---
+import Picture from '../Picture.astro';
+import Art from '../Art.astro';
+import Btn from '../Btn.astro';
+import Icon from '../Icon.astro';
+import { renderInline, renderMd } from '../../lib/markdown';
+import { getSettings, getMediaItem } from '../../lib/content';
+import type { BlockBase, Cta, ImageRef } from '../../lib/types';
+interface Props { block: BlockBase; first: boolean }
+const { block: b, first } = Astro.props;
+const s = getSettings();
+const H = first ? 'h1' : 'h2';
+const image = b.image as ImageRef;
+const hasImg = !!getMediaItem(image?.id);
+const highlights = (b.highlights as string[]) || [];
+---
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      {b.eyebrow && <p class="eyebrow">{String(b.eyebrow)}</p>}
+      <H set:html={renderInline(b.title)} />
+      {b.text && <div class="lead prose" set:html={renderMd(b.text)} />}
+      <div class="actions">
+        <Btn cta={b.primary as Cta} variant="amber" />
+        <Btn cta={b.secondary as Cta} variant="ghost" />
+      </div>
+      {highlights.length > 0 && (
+        <ul class="chips">{highlights.map((h) => <li><Icon name="check" />{h}</li>)}</ul>
+      )}
+    </div>
+    <div class:list={['hero-art', !hasImg && 'no-photo']}>
+      <span class="sun" aria-hidden="true"></span>
+      <div class="blob">
+        {hasImg ? <Picture image={image} sizes="(max-width: 860px) 92vw, 540px" priority /> : <Art variant="hero" />}
+      </div>
+      <div class="hero-badge">
+        <span class="ico"><Icon name="sparkle" /></span>
+        <span><b>{s.person.name}</b>{s.person.jobTitle}{s.business.district && ` · ${s.business.areaServed.join(' & ') || s.business.district}`}</span>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,25 @@
+---
+import Picture from '../Picture.astro';
+import Art from '../Art.astro';
+import Btn from '../Btn.astro';
+import { renderMd } from '../../lib/markdown';
+import { getMediaItem } from '../../lib/content';
+import type { BlockBase, Cta, ImageRef } from '../../lib/types';
+interface Props { block: BlockBase }
+const { block: b } = Astro.props;
+const image = b.image as ImageRef;
+const hasImg = !!getMediaItem(image?.id);
+---
+<section class:list={['section', `tone-${b.tone || 'default'}`]}>
+  <div class:list={['wrap split', b.imageSide === 'left' && 'img-left']}>
+    <div>
+      {b.eyebrow && <p class="eyebrow">{String(b.eyebrow)}</p>}
+      {b.title && <h2>{String(b.title)}</h2>}
+      <div class="prose" set:html={renderMd(b.body)} />
+      {(b.cta as Cta)?.label && <p style="margin-top:28px"><Btn cta={b.cta as Cta} /></p>}
+    </div>
+    <div class="split-media">
+      <div class="frame">{hasImg ? <Picture image={image} sizes="(max-width: 860px) 92vw, 560px" /> : <Art />}</div>
+    </div>
+  </div>
+</section>

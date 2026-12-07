@@ -1,0 +1,34 @@
+---
+import Brand from './Brand.astro';
+import Icon from './Icon.astro';
+import { getSettings } from '../lib/content';
+import { navItems, waHref, telHref } from '../lib/site';
+interface Props { current: string }
+const { current } = Astro.props;
+const s = getSettings();
+const items = navItems();
+const wa = waHref(s);
+const tel = telHref(s.business.phone);
+const isCurrent = (href: string) => (href === '/' ? current === '/' : current === href || current.startsWith(href + '/'));
+---
+{s.site.announcement && <div class="announce">{s.site.announcement}</div>}
+<header class="site-header" id="top">
+  <div class="wrap">
+    <Brand />
+    <nav class="nav" id="site-nav" aria-label="Ana menü">
+      <ul>
+        {items.map((i) => (
+          <li><a href={i.href} aria-current={isCurrent(i.href) ? 'page' : undefined}>{i.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    {(wa || tel) && (
+      <a class="btn btn--amber btn--sm header-cta" href={wa || tel} data-track={wa ? 'whatsapp_click' : 'phone_click'} target={wa ? '_blank' : undefined} rel={wa ? 'noopener' : undefined}>
+        <Icon name={wa ? 'whatsapp' : 'phone'} />Randevu al
+      </a>
+    )}
+    <button class="menu-btn" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menüyü aç">
+      <Icon name="menu" class="i-menu" /><Icon name="close" class="i-close" />
+    </button>
+  </div>
+</header>

@@ -1,0 +1,31 @@
+---
+/*
+ * Responsive görsel: AVIF + WebP, srcset/sizes, width/height (CLS yok),
+ * ortalama renk arka planı. priority=true ilk ekrandaki (LCP) görsel içindir.
+ */
+import { getMediaItem } from '../lib/content';
+import { fileName } from '../lib/media';
+import type { ImageRef } from '../lib/types';
+interface Props { image: ImageRef | undefined; sizes?: string; priority?: boolean; class?: string; alt?: string }
+const { image, sizes = '100vw', priority = false, class: cls, alt } = Astro.props;
+const m = getMediaItem(image?.id);
+const srcset = (ext: string) => (m ? m.widths.map((w) => `/media/${fileName(m.id, w, ext)} ${w}w`).join(', ') : '');
+const fallbackW = m ? (m.widths.find((w) => w >= 800) ?? m.widths.at(-1)!) : 0;
+const altText = alt ?? image?.alt ?? m?.alt ?? '';
+---
+{m && (
+  <picture class={cls}>
+    <source type="image/avif" srcset={srcset('avif')} sizes={sizes} />
+    <source type="image/webp" srcset={srcset('webp')} sizes={sizes} />
+    <img
+      src={`/media/${fileName(m.id, fallbackW, 'webp')}`}
+      alt={altText}
+      width={m.width}
+      height={m.height}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding={priority ? 'sync' : 'async'}
+      fetchpriority={priority ? 'high' : 'auto'}
+      style={`background-color:${m.color}`}
+    />
+  </picture>
+)}

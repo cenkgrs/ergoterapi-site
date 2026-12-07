@@ -1,0 +1,13 @@
+---
+import type { BlockBase } from '../../lib/types';
+interface Props { block: BlockBase }
+const { block: b } = Astro.props;
+---
+{b.text && (
+  <section class:list={['section', `tone-${b.tone || 'default'}`]}>
+    <figure class="wrap quote">
+      <blockquote>“{String(b.text)}”</blockquote>
+      {b.cite && <figcaption><cite>{String(b.cite)}</cite></figcaption>}
+    </figure>
+  </section>
+)}

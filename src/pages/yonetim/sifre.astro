@@ -1,0 +1,30 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { checkPassword, setPassword, createSession } from '../../lib/auth';
+let msg = '';
+let err = '';
+if (Astro.request.method === 'POST') {
+  const fd = await Astro.request.formData();
+  const cur = String(fd.get('current') || '');
+  const next = String(fd.get('next') || '');
+  if (!checkPassword(cur)) err = 'Mevcut şifre hatalı.';
+  else if (next.length < 10) err = 'Yeni şifre en az 10 karakter olmalı.';
+  else if (next !== fd.get('next2')) err = 'Yeni şifreler eşleşmiyor.';
+  else {
+    setPassword(next);
+    createSession(Astro.cookies);
+    msg = 'Şifre değiştirildi.';
+  }
+}
+---
+<Admin title="Şifre" active="sifre">
+  <h1>Şifre değiştir</h1>
+  <form class="card" method="post" style="max-width:460px;margin-top:16px">
+    {err && <div class="err-box">{err}</div>}
+    {msg && <div class="pill" style="margin-bottom:12px">{msg}</div>}
+    <div class="f" style="margin-bottom:12px"><label for="c">Mevcut şifre</label><input id="c" type="password" name="current" required autocomplete="current-password" /></div>
+    <div class="f" style="margin-bottom:12px"><label for="n">Yeni şifre (en az 10 karakter)</label><input id="n" type="password" name="next" required minlength="10" autocomplete="new-password" /></div>
+    <div class="f" style="margin-bottom:16px"><label for="n2">Yeni şifre (tekrar)</label><input id="n2" type="password" name="next2" required minlength="10" autocomplete="new-password" /></div>
+    <button class="btn" type="submit">Değiştir</button>
+  </form>
+</Admin>
