@@ -23,7 +23,9 @@ let envSynced = false;
  */
 function readAuth(): AuthData {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  const envPw = process.env.ADMIN_PASSWORD || '';
+  // CI/CD şifreyi base64 olarak iletir; böylece her karakter ($, #, tırnak, boşluk…) güvenle taşınır.
+  const b64 = process.env.ADMIN_PASSWORD_B64 || '';
+  const envPw = b64 ? Buffer.from(b64, 'base64').toString('utf8') : process.env.ADMIN_PASSWORD || '';
   let data: AuthData | null = fs.existsSync(AUTH_FILE) ? JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8')) : null;
   if (data && (envSynced || !envPw)) return data;
   envSynced = true;

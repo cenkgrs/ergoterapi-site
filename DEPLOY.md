@@ -141,7 +141,7 @@ Secret'ları (3.2) girmeden push etmeyin; aksi hâlde ilk deploy "secret tanıml
 | Secret | `SSH_USER` | `deploy` |
 | Secret | `SSH_PRIVATE_KEY` | `cat ~/.ssh/ergoterapi_deploy` çıktısının tamamı (BEGIN/END satırları dahil) |
 | Secret | `SSH_KNOWN_HOSTS` | `ssh-keyscan -p PORT -t ed25519 SUNUCU_IP` çıktısı (satır `[SUNUCU_IP]:PORT ssh-ed25519 …` biçiminde olmalı) |
-| Secret | `ADMIN_PASSWORD` | Panel şifresi. En az 12 karakter; yalnızca harf, rakam ve `. _ @ % + = ! -` |
+| Secret | `ADMIN_PASSWORD` | Panel şifresi. En az 12 karakter; her karakter kullanılabilir. |
 | Secret | `SSH_PORT` | Turhost'un SSH portu. 22 ise boş bırakın. Secret olarak girilir ki herkese açık repoda Actions loglarında görünmesin. |
 | Variable | `SITE_URL` | `https://ergoterapistseyma.com` |
 

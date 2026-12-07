@@ -111,15 +111,18 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}
         run: |
-          if ! printf '%s' "$ADMIN_PASSWORD" | grep -Eq '^[A-Za-z0-9._@%+=!-]{12,}$'; then
-            echo "::error::ADMIN_PASSWORD en az 12 karakter olmalı ve yalnızca harf, rakam ve . _ @ % + = ! - içermeli"
+          if [ "${#ADMIN_PASSWORD}" -lt 12 ]; then
+            echo "::error::ADMIN_PASSWORD en az 12 karakter olmalı"
             exit 1
           fi
+          # Şifre base64 ile taşınır: env dosyasında özel karakterler ($, #, tırnak) sorun çıkarmaz.
+          ADMIN_PASSWORD_B64=$(printf '%s' "$ADMIN_PASSWORD" | base64 -w0)
+          echo "::add-mask::$ADMIN_PASSWORD_B64"
           ssh prod 'mkdir -p ~/ergoterapi/proxy/sites'
           scp -q deploy/compose.yml deploy/deploy.sh prod:ergoterapi/
           scp -q deploy/proxy/compose.yml deploy/proxy/Caddyfile prod:ergoterapi/proxy/
           scp -q deploy/proxy/sites/ergoterapi.caddy prod:ergoterapi/proxy/sites/
-          printf 'SITE_URL=%s\nSITE_ENV=production\nADMIN_PASSWORD=%s\n' "$SITE_URL" "$ADMIN_PASSWORD" \
+          printf 'SITE_URL=%s\nSITE_ENV=production\nADMIN_PASSWORD_B64=%s\n' "$SITE_URL" "$ADMIN_PASSWORD_B64" \
             | ssh prod 'umask 077 && cat > ~/ergoterapi/app.env'
           printf '%s' "$GHCR_TOKEN" | ssh prod "docker login ghcr.io -u '$GHCR_USER' --password-stdin >/dev/null"
           status=0
