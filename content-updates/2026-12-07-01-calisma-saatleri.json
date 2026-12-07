@@ -1,0 +1,34 @@
+{
+  "id": "2026-12-07-01-calisma-saatleri",
+  "description": "Çalışma saatleri: Salı–Cumartesi 09:00–18:00, pazartesi kapalı",
+  "settings": {
+    "business": {
+      "hours": [
+        {
+          "days": [
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday"
+          ],
+          "opens": "09:00",
+          "closes": "18:00"
+        }
+      ],
+      "hoursNote": "Pazartesi kapalı"
+    }
+  },
+  "replaceText": [
+    {
+      "page": "sss",
+      "find": "Ergoterapist Şeyma Gürses Özel Sağlık Meslek Hizmet Biriminin çalışma günleri pazartesi ile cumartesi arasındadır. Hizmet birimi Esenyurt Mehmet Akif Ersoy Mahallesi'nde yer almaktadır. Açılış ve kapanış saatlerine ilişkin güncel bilgiler kuruluşun iletişim kanallarından öğrenilebilir.",
+      "replace": "Ergoterapist Şeyma Gürses Özel Sağlık Meslek Hizmet Birimi salı ile cumartesi arasında, 09.00–18.00 saatleri arasında hizmet vermektedir; pazartesi günleri kapalıdır. Hizmet birimi Esenyurt Mehmet Akif Ersoy Mahallesi'nde yer almaktadır."
+    },
+    {
+      "page": "home",
+      "find": "Çalışma günleri pazartesi ile cumartesi arasındadır.",
+      "replace": "Hizmet birimi salı ile cumartesi arasında, 09.00–18.00 saatleri arasında açıktır."
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { getSettings, publishedPages, publishedPosts, servicePages } from '../li
 import { abs } from '../lib/env';
 import { plain } from '../lib/markdown';
 import { fullAddress, pagePath } from '../lib/site';
+import { DAY_TR } from '../lib/schema';
 
 /* llms.txt: yapay zekâ asistanlarına sitenin özetini sunan deneysel standart (llmstxt.org). */
 export const GET: APIRoute = () => {
@@ -15,7 +16,8 @@ export const GET: APIRoute = () => {
     fullAddress(s) && `Adres: ${fullAddress(s)}`,
     b.phone && `Telefon: ${b.phone}`,
     b.email && `E-posta: ${b.email}`,
-    b.hoursNote && `Çalışma: ${b.hoursNote}`,
+    ...b.hours.filter((h) => h.days?.length).map((h) => `Çalışma saatleri: ${h.days.map((d) => DAY_TR[d] || d).join(', ')} ${h.opens}–${h.closes}`),
+    b.hoursNote && `Not: ${b.hoursNote}`,
     s.person.alumniOf.length && `Eğitim: ${s.person.alumniOf.join('; ')}`,
     s.person.credentials.length && `Eğitimler/sertifikalar: ${s.person.credentials.join('; ')}`,
     s.social.instagram && `Instagram: ${s.social.instagram}`,

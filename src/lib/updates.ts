@@ -13,8 +13,13 @@
  *   "settings": { "business": { "phone": "+90 ..." } },          // derin birleştirme
  *   "pages": [ { "id": "hizmetler-duyu-butunleme", "blocks": [...] } ], // var olan sayfaya alan bazında yazılır, yoksa oluşturulur
  *   "posts": [ { "id": "yazi-adresi", "title": "...", ... } ],
- *   "remove": { "pages": ["eski-sayfa-id"], "posts": ["eski-yazi-id"] }
+ *   "remove": { "pages": ["eski-sayfa-id"], "posts": ["eski-yazi-id"] },
+ *   "replaceText": [ { "page": "sss", "find": "eski cümle", "replace": "yeni cümle" } ]
  * }
+ *
+ * replaceText: sayfa/yazının yalnızca ilgili metnini değiştirir, panelden yapılan diğer
+ * düzenlemelere dokunmaz. Metin bulunamazsa (ör. panelden zaten değiştirilmişse) uyarı
+ * yazılır ve güncelleme yine uygulanmış sayılır.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,6 +37,44 @@ export interface ContentUpdate {
   pages?: Patch<Page>[];
   posts?: Patch<Post>[];
   remove?: { pages?: string[]; posts?: string[] };
+  replaceText?: { page?: string; post?: string; find: string; replace: string }[];
+}
+
+/** Nesne içindeki tüm metin alanlarında find → replace; kaç yerde değiştiğini döndürür. */
+function replaceDeep<T>(value: T, find: string, replace: string, hits = { n: 0 }): T {
+  if (typeof value === 'string') {
+    if (!value.includes(find)) return value;
+    hits.n += value.split(find).length - 1;
+    return value.split(find).join(replace) as T;
+  }
+  if (Array.isArray(value)) return value.map((v) => replaceDeep(v, find, replace, hits)) as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) out[k] = k === 'id' || k === '_id' || k === 'slug' ? v : replaceDeep(v, find, replace, hits);
+    return out as T;
+  }
+  return value;
+}
+
+function applyReplacements(list: NonNullable<ContentUpdate['replaceText']>, at: string) {
+  let pages = getPages();
+  let posts = getPosts();
+  let pagesChanged = false;
+  let postsChanged = false;
+  for (const r of list) {
+    if (!r.find) throw new Error('replaceText: "find" boş olamaz');
+    const hits = { n: 0 };
+    if (r.page) {
+      pages = pages.map((p) => (p.id === r.page ? { ...replaceDeep(p, r.find, r.replace, hits), updatedAt: at } : p));
+      pagesChanged ||= hits.n > 0;
+    } else if (r.post) {
+      posts = posts.map((p) => (p.id === r.post ? { ...replaceDeep(p, r.find, r.replace, hits), updatedAt: at } : p));
+      postsChanged ||= hits.n > 0;
+    } else throw new Error('replaceText: "page" veya "post" gerekli');
+    if (!hits.n) console.warn(`[icerik] Metin bulunamadı (${r.page || r.post}): "${r.find.slice(0, 60)}"`);
+  }
+  if (pagesChanged) writeJson('pages', pages);
+  if (postsChanged) writeJson('posts', posts);
 }
 
 const withIds = (blocks?: BlockBase[]) => blocks?.map((b) => ({ ...b, _id: b._id || `u${uid(6)}` }));
@@ -114,6 +157,7 @@ export function applyContentUpdates() {
       if (u.settings) saveSettings(deepMerge(getSettings(), u.settings));
       if (u.pages?.length || u.remove?.pages?.length) writeJson('pages', applyPages(u.pages || [], u.remove?.pages || [], at));
       if (u.posts?.length || u.remove?.posts?.length) writeJson('posts', applyPosts(u.posts || [], u.remove?.posts || [], at));
+      if (u.replaceText?.length) applyReplacements(u.replaceText, at);
       applied.push({ id: u.id, at });
       writeJson('applied-updates', applied, { backup: false, invalidate: false });
       console.info(`[icerik] Güncelleme uygulandı: ${u.id}${u.description ? ` (${u.description})` : ''}`);
