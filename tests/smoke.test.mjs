@@ -270,3 +270,9 @@ test('iletişim formu: aydınlatma onayı zorunlu, onay kaydı ve onaylanan meti
   const notices = JSON.parse(fs.readFileSync(path.join(dataDir, 'consent-notices.json'), 'utf8'));
   assert.match(JSON.stringify(notices[c.kvkkHash]), /yurt dışına aktarılmış olur/, 'onaylanan metin arşivlenmemiş');
 });
+
+test('favicon.ico var (tarayıcılar ve arama motorları otomatik ister)', async () => {
+  const r = await get('/favicon.ico');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type') || '', /icon|image/);
+});

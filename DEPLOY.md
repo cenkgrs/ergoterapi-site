@@ -161,6 +161,57 @@ Repo → **Actions** sekmesinde "CI/CD" çalışmasını izleyin. Test ve Deploy
 
 ---
 
+## 4. Gece yedekleri (özel GitHub deposu, ücretsiz)
+
+Sunucudaki veri (panel içerikleri, görseller, mesajlar, KVKK onay kayıtları) her gece 03:30'da şifrelenip (AES-256) ayrı ve **özel** bir GitHub deposuna gönderilir. Son 30 yedek tutulur; depo her gece tek commit'e indirildiği için büyümez.
+
+1. GitHub'da **özel (private)** bir depo oluşturun, örn. `ergoterapi-yedek`.
+2. Yalnızca bu depoya yazabilen bir anahtar oluşturun ve ekleyin:
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C "ergoterapi-site-backup" -f ./yedek_anahtar
+   gh repo deploy-key add ./yedek_anahtar.pub -R KULLANICI/ergoterapi-yedek --allow-write --title "ergoterapi-site gece yedeği"
+   gh secret set BACKUP_REPO_KEY -R KULLANICI/ergoterapi-site < ./yedek_anahtar
+   printf '%s' KULLANICI/ergoterapi-yedek | gh secret set BACKUP_REPO -R KULLANICI/ergoterapi-site
+   rm ./yedek_anahtar ./yedek_anahtar.pub
+   ```
+3. Yedek şifresi belirleyin (en az 16 karakter) ve **şifre yöneticinize kaydedin**. Bu şifre olmadan yedekler açılamaz:
+   ```bash
+   gh secret set BACKUP_PASSPHRASE -R KULLANICI/ergoterapi-site
+   ```
+4. İlk yedeği elle başlatın: Actions → **Yedek** → **Run workflow**. Yeşil olduktan sonra yedek deposunun `yedekler/` klasöründe dosyayı görürsünüz.
+
+Yedek başarısız olursa GitHub size e-posta gönderir. Not: GitHub, 60 gün boyunca hiç commit gelmeyen herkese açık depolarda zamanlanmış iş akışlarını durdurur ve öncesinde e-posta ile uyarır; uyarı gelirse Actions sekmesinden yeniden etkinleştirin.
+
+### Yedekten geri yükleme
+1. Yedek deposunda `yedekler/` klasöründen istediğiniz tarihli `.tgz.enc` dosyasını indirin (dosya → **Download raw file**).
+2. Şifresini çözün (şifreyi sorar):
+   ```bash
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ergoterapi-data-TARIH.tgz.enc -out data.tgz
+   ```
+3. Sunucuya gönderip veriyi değiştirin. Bu işlem mevcut veriyi siler; önce `deploy.sh` gibi bir yedek alınır:
+   ```bash
+   scp -P PORT data.tgz deploy@SUNUCU_IP:ergoterapi/restore.tgz
+   ssh -p PORT deploy@SUNUCU_IP 'cd ~/ergoterapi && IMG=$(cat .image) \
+     && docker run --rm --user root --entrypoint tar -v ergoterapi_data:/data:ro -v "$PWD/backups":/b "$IMG" czf "/b/geri-yukleme-oncesi-$(date +%Y%m%d-%H%M%S).tgz" -C /data . \
+     && docker stop ergoterapi \
+     && docker run --rm --user root --entrypoint sh -v ergoterapi_data:/data -v "$PWD":/b "$IMG" -c "find /data -mindepth 1 -delete && tar xzf /b/restore.tgz -C /data && chown -R node:node /data" \
+     && docker start ergoterapi && rm restore.tgz'
+   ```
+
+---
+
+## 5. Kesinti alarmı (UptimeRobot, ücretsiz)
+
+1. uptimerobot.com'da ücretsiz hesap açın.
+2. **+ New monitor**:
+   - Monitor type: **HTTP(s)**
+   - URL: `https://ergoterapistseyma.com/robots.txt` (hafif bir adres; site ayaktaysa 200 döner)
+   - Interval: 5 dakika
+   - Alert contacts: e-posta adresiniz (isterseniz Telegram veya mobil uygulama bildirimi de ekleyin)
+3. İsteğe bağlı ikinci monitör: Monitor type **Keyword**, URL `https://ergoterapistseyma.com/`, keyword `Şeyma Gürses`, "alert when keyword not exists". Sayfa açılıp içerik bozulursa da haber verir.
+
+---
+
 ## Günlük kullanım
 
 | İş | Nasıl |
@@ -171,7 +222,7 @@ Repo → **Actions** sekmesinde "CI/CD" çalışmasını izleyin. Test ve Deploy
 | Panel şifresini değiştirmek | Panel → Şifre (kalıcıdır). Ya da `ADMIN_PASSWORD` secret'ını değiştirip yeniden deploy edin: secret değişince yeni şifre uygulanır. |
 | Önceki sürüme dönmek | `git revert` ile geri alıp push edin. Ya da Actions'ta eski bir başarılı çalıştırmayı açıp **Re-run all jobs** deyin. |
 | Logları görmek | `ssh -p PORT deploy@SUNUCU_IP docker logs --tail 100 ergoterapi` |
-| Yedek almak | Her deploy öncesinde otomatik alınır (`~/ergoterapi/backups`). Arada bir bilgisayarınıza indirin: `scp -P PORT "deploy@SUNUCU_IP:ergoterapi/backups/*.tgz" ./yedekler/` |
+| Yedek | Her gece 03:30'da şifreli olarak özel yedek deposuna (son 30 gün) ve her deploy öncesinde sunucuya (`~/ergoterapi/backups`, son 20) otomatik alınır. Elle almak için: Actions → **Yedek** → **Run workflow**. |
 
 ### Aynı sunucuya başka API eklemek
 1. API konteynerini `web` docker ağına bağlayın (compose'da `networks: [web]` ve `web: external: true`).

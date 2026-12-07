@@ -1,0 +1,99 @@
+# Her gece canlı verinin (panel içerikleri, görseller, mesajlar, KVKK onay kayıtları)
+# şifreli yedeğini ayrı ve özel bir GitHub deposuna gönderir. Son 30 yedek tutulur;
+# depo her gece tek bir commit'e indirilir, böylece büyümez.
+# Başarısız olursa GitHub depo sahibine e-posta gönderir.
+#
+# Gerekli secrets: SSH_* (deploy ile aynı), BACKUP_REPO (ör. kullanici/ergoterapi-yedek),
+# BACKUP_REPO_KEY (o depoda yazma yetkili deploy anahtarı), BACKUP_PASSPHRASE
+# Geri yükleme: DEPLOY.md → "Yedekten geri yükleme"
+name: Yedek
+
+on:
+  schedule:
+    - cron: '30 0 * * *' # her gece 03:30 (Türkiye)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Şifreli yedek
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      KEEP: 30
+      BACKUP_REPO: ${{ secrets.BACKUP_REPO }}
+      BACKUP_REPO_KEY: ${{ secrets.BACKUP_REPO_KEY }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Ayarları kontrol et
+        run: |
+          for v in BACKUP_REPO BACKUP_REPO_KEY BACKUP_PASSPHRASE; do
+            [ -n "${!v}" ] || { echo "::error::$v tanımlı değil (Settings → Secrets and variables → Actions)"; exit 1; }
+          done
+          [ "${#BACKUP_PASSPHRASE}" -ge 16 ] || { echo "::error::BACKUP_PASSPHRASE en az 16 karakter olmalı"; exit 1; }
+
+      - name: SSH hazırlığı
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || vars.SSH_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # GitHub'ın yayımlanmış SSH anahtarı (docs.github.com → GitHub's SSH key fingerprints)
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' >> ~/.ssh/known_hosts
+          printf '%s\n' "$BACKUP_REPO_KEY" > ~/.ssh/backup_key && chmod 600 ~/.ssh/backup_key
+          cat > ~/.ssh/config <<EOF
+          Host prod
+            HostName $SSH_HOST
+            User $SSH_USER
+            Port $SSH_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 15
+          Host backup-repo
+            HostName github.com
+            User git
+            IdentityFile ~/.ssh/backup_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      - name: Veriyi al ve şifrele
+        run: |
+          name="ergoterapi-data-$(date -u +%Y%m%d-%H%M%S).tgz.enc"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          ssh prod 'docker exec ergoterapi tar czf - -C /data .' > data.tgz
+          # Bozuk/boş yedek göndermemek için arşivi doğrula
+          tar tzf data.tgz > files.txt
+          grep -q 'pages.json' files.txt || { echo "::error::Yedekte pages.json yok, veri eksik görünüyor"; exit 1; }
+          echo "Arşivdeki dosya sayısı: $(wc -l < files.txt), boyut: $(du -h data.tgz | cut -f1)"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -in data.tgz -out "$name"
+          # Şifre çözme denemesi: geri yüklenebilir olduğundan emin ol
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$name" | tar tzf - > /dev/null
+          rm -f data.tgz files.txt
+
+      - name: Yedek deposuna gönder (son ${{ env.KEEP }} kalsın)
+        run: |
+          git clone -q --depth 1 "backup-repo:${BACKUP_REPO}.git" repo
+          mkdir -p repo/yedekler
+          mv "$NAME" repo/yedekler/
+          cd repo
+          ls -1 yedekler/*.tgz.enc | sort | head -n -"$KEEP" | xargs -r git rm -q --
+          echo "Depodaki yedek sayısı: $(ls -1 yedekler/*.tgz.enc | wc -l)"
+          # Geçmiş tutulmaz: depo her seferinde tek commit'e indirilir, boyutu sabit kalır
+          git checkout -q --orphan yeni
+          git add -A
+          git -c user.name="Yedek botu" -c user.email="actions@users.noreply.github.com" commit -q -m "Yedek $NAME"
+          git push -q --force origin yeni:main
+          echo "Gönderildi: yedekler/$NAME"

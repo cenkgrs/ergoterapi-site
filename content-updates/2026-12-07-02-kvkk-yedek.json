@@ -1,0 +1,11 @@
+{
+  "id": "2026-12-07-02-kvkk-yedek",
+  "description": "KVKK: şifreli gece yedeklerinin saklandığı yer",
+  "replaceText": [
+    {
+      "page": "kvkk",
+      "find": "Bu süreçte IP adresiniz ve teknik bağlantı bilgileriniz Cloudflare tarafından işlenebilir.",
+      "replace": "Bu süreçte IP adresiniz ve teknik bağlantı bilgileriniz Cloudflare tarafından işlenebilir.\n\nSitenin verilerinin yedekleri, şifrelenmiş (AES-256) olarak GitHub (ABD merkezli) üzerinde erişime kapalı bir depoda saklanır ve en fazla 30 gün tutulur."
+    }
+  ]
+}
