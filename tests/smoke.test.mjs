@@ -106,6 +106,7 @@ test('içerik güncellemeleri (content-updates) eksiksiz uygulanıyor', async ()
 
 test('sitemap’teki tüm sayfalar 200 ve temel SEO etiketleri tam', async () => {
   const titles = new Map();
+  const images = new Set();
   for (const p of await sitemapPaths()) {
     const { status, html } = await page(p);
     assert.equal(status, 200, `${p} → ${status}`);
@@ -121,7 +122,15 @@ test('sitemap’teki tüm sayfalar 200 ve temel SEO etiketleri tam', async () =>
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${p}: tam olarak bir <h1> olmalı`);
     assert.match(html, /<html lang="tr"/, `${p}: lang="tr" eksik`);
     assert.ok(metaContent(html, 'og:title'), `${p}: og:title eksik`);
+    const ogImage = metaContent(html, 'og:image');
+    assert.match(ogImage || '', /^https:\/\//, `${p}: og:image eksik veya mutlak değil (WhatsApp/Instagram önizlemesi)`);
+    images.add(new URL(ogImage).pathname);
     assert.doesNotMatch(metaContent(html, 'robots') || '', /noindex/, `${p}: production’da noindex olmamalı`);
+  }
+  for (const img of images) {
+    const r = await get(img);
+    assert.equal(r.status, 200, `paylaşım görseli açılmıyor: ${img}`);
+    assert.match(r.headers.get('content-type') || '', /^image\//, `${img}: görsel değil`);
   }
 });
 

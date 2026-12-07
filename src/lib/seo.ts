@@ -42,7 +42,12 @@ export function imageMeta(ref: ImageRef | undefined, fallbackAlt: string) {
 }
 
 export function defaultImage(s: Settings) {
-  return imageMeta(s.site.defaultOgImage, s.site.name) || imageMeta(s.person.photo, s.person.name);
+  return (
+    imageMeta(s.site.defaultOgImage, s.site.name) ||
+    imageMeta(s.person.photo, s.person.name) ||
+    // Panelde görsel yoksa: marka renkleriyle hazırlanmış paylaşım kartı (public/og-default.jpg)
+    { url: abs('/og-default.jpg'), width: 1200, height: 630, alt: `${s.person.name} – ${s.site.tagline || s.site.name}` }
+  );
 }
 
 export function truncate(s: string, n = 160) {
