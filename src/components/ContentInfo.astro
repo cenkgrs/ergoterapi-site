@@ -7,7 +7,7 @@ import { getSettings } from '../lib/content';
 import { formatDate } from '../lib/site';
 import { reviewInfo, safeSources } from '../lib/seo';
 import type { Review, Source } from '../lib/types';
-interface Props { updatedAt: string; review?: Review; sources?: Source[]; showAuthor?: boolean }
+interface Props { updatedAt?: string; review?: Review; sources?: Source[]; showAuthor?: boolean }
 const { updatedAt, review, sources, showAuthor = true } = Astro.props;
 const s = getSettings();
 const rv = reviewInfo(review, s);
@@ -17,7 +17,7 @@ const ed = s.editorial;
 <aside class="content-info" aria-label="İçerik bilgileri">
   <dl>
     {showAuthor && <div><dt>Yazar</dt><dd><a href="/hakkimda" rel="author">{s.person.name}</a>{s.person.jobTitle && `, ${s.person.jobTitle}`}</dd></div>}
-    <div><dt>Son güncelleme</dt><dd><time datetime={updatedAt}>{formatDate(updatedAt)}</time></dd></div>
+    {updatedAt && <div><dt>Son güncelleme</dt><dd><time datetime={updatedAt}>{formatDate(updatedAt)}</time></dd></div>}
     {rv && <div><dt>Mesleki inceleme</dt><dd>{rv.name}{rv.title && `, ${rv.title}`}{rv.date && <> · <time datetime={rv.date}>{formatDate(rv.date)}</time></>}</dd></div>}
     {ed?.name && <div><dt>İçerik sorumlusu</dt><dd>{ed.name}{ed.role && `, ${ed.role}`}{ed.email && <> · <a href={`mailto:${ed.email}`}>{ed.email}</a></>}</dd></div>}
   </dl>

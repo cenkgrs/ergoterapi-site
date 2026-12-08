@@ -74,7 +74,7 @@ export function pageMeta(p: Page, s: Settings): Meta {
     robots: p.seo.noindex ? NOINDEX : INDEX,
     ogType: p.schemaType === 'AboutPage' ? 'profile' : 'website',
     image: imageMeta(p.seo.ogImage, p.title) || imageMeta(p.card?.image, p.title) || heroImage(p) || defaultImage(s),
-    modified: p.updatedAt,
+    // Sayfalarda tarih gösterilmez (arama sonucunda "x saat önce" çıkmasın); yalnızca blog yazılarında var.
   };
 }
 
@@ -228,8 +228,6 @@ export function pageGraph(p: Page, s: Settings, meta: Meta, crumbs: Crumb[]): No
       mainEntity: faqs.length ? faqs : p.schemaType === 'AboutPage' ? { '@id': ID.person } : undefined,
       primaryImageOfPage: meta.image ? { '@type': 'ImageObject', url: meta.image.url } : undefined,
       breadcrumb: crumbs.length > 1 ? { '@id': `${url}#breadcrumb` } : undefined,
-      datePublished: p.createdAt,
-      dateModified: p.updatedAt,
       author: { '@id': ID.person },
       ...reviewSchema(p.review, s),
       citation: citations(p.sources),

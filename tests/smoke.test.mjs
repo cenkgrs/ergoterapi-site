@@ -276,3 +276,15 @@ test('favicon.ico var (tarayıcılar ve arama motorları otomatik ister)', async
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type') || '', /icon|image/);
 });
+
+test('tarih yalnızca blog yazılarında (sayfalarda arama sonucunda "x saat önce" çıkmasın)', async () => {
+  for (const p of ['/', '/hizmetler', '/hakkimda', '/sss']) {
+    const { status, html } = await page(p);
+    assert.equal(status, 200, p);
+    assert.doesNotMatch(html, /"date(Published|Modified)"|<time\b|og:updated_time|Son güncelleme/, p);
+  }
+  const { status, html } = await page('/blog/duyu-butunleme-bozuklugu-belirtileri');
+  assert.equal(status, 200);
+  assert.match(html, /"datePublished"/);
+  assert.match(html, /<time\b/);
+});

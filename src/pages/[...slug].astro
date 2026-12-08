@@ -33,7 +33,7 @@ const lcpSizes = head?.type === 'hero' ? '(max-width: 860px) 92vw, 540px' : '(ma
   )}
   <Blocks blocks={mainBlocks} crumbs={crumbs} slug={page.slug} />
   {page.showInfo && (
-    <section class="section section--info"><div class="wrap narrow"><ContentInfo updatedAt={page.updatedAt} review={page.review} sources={page.sources} /></div></section>
+    <section class="section section--info"><div class="wrap narrow"><ContentInfo review={page.review} sources={page.sources} /></div></section>
   )}
   {splitCta && last && <Blocks blocks={[last]} crumbs={crumbs} slug={page.slug} />}
 </Base>
